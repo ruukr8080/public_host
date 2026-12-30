@@ -1,14 +1,962 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Public Hosting Server</title>
-  </head>
-  <body>
-    <main>
-      <h1>Public Hosting Server</h1>
-      <p>The server is running.</p>
-    </main>
-  </body>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0f1e">
+  <title>오케스트레이션 엔지니어링 · Orbit Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --sky: #0a0f1e;
+      --ink: #f5f7ff;
+      --soft: #b5c0d7;
+      --gold: #ffcd79;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
+      --page-width: min(88vw, 1460px);
+      --stage-height: 100svh;
+    }
+    * { box-sizing: border-box }
+    html { scrollbar-width: thin; scrollbar-color: #364058 var(--sky) }
+    body { margin: 0; background: var(--sky); color: var(--ink); font-family: var(--sans); word-break: keep-all; -webkit-font-smoothing: antialiased }
+    h1, h2, p, figure { margin: 0 }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+    button:focus-visible { outline: 2px solid #ffdb9c; outline-offset: 4px }
+    button, .eyebrow { user-select: none }
+    [hidden] { display: none !important }
+    svg { display: block; overflow: visible }
+    .symbol { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none }
+    .sky { position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse at 68% 47%, #1b274a70 0, transparent 55%),
+                  radial-gradient(ellipse at 38% 100%, #241e462c, transparent 58%), var(--sky) }
+    #stars { display: block; width: 100%; height: 100% }
+    .journey { position: relative; height: calc(var(--stage-height) + 420svh) }
+    .stage { position: sticky; top: 0; height: var(--stage-height); display: grid; grid-template-rows: 1fr auto 1fr; align-items: center; isolation: isolate }
+    .topbar, .lesson, .foot { width: var(--page-width); margin-inline: auto }
+    .topbar { display: flex; justify-content: space-between; align-items: center; align-self: start; padding-top: clamp(16px, 3.8vh, 46px); position: relative; z-index: 4 }
+    .brand, .utilities, .menu-toggle, .foot, .hint, .eyebrow, .controls, .next, .prev, .motion, .menu button { display: flex; align-items: center }
+    .brand { gap: 11px; font: 700 21px/1 system-ui, sans-serif; letter-spacing: -.045em }
+    .brand svg { width: 39px; height: 34px }
+    .utilities { gap: 17px; color: #c3cde1 }
+    .menu-toggle { gap: 9px; font-size: 14px; font-weight: 550; letter-spacing: -.02em; min-height: 40px }
+    .menu-toggle .chevron { width: 15px; transition: transform .2s }
+    .menu-toggle[aria-expanded=true] .chevron { transform: rotate(180deg) }
+    .divider { background: #344157; height: 16px; width: 1px }
+    .motion { justify-content: center; width: 40px; height: 40px; margin-left: -7px; margin-right: -10px }
+    .motion .symbol { width: 19px; height: 19px }
+    .motion:hover, .menu-toggle:hover { color: var(--gold) }
+    .menu { position: absolute; top: calc(100% + 10px); right: 0; width: min(286px, 100%); padding: 7px; background: #151f34; border: 1px solid #354361; border-radius: 14px; box-shadow: 0 16px 70px #03071299; max-height: 72svh; overflow-y: auto }
+    .menu button { width: 100%; min-height: 43px; border-radius: 8px; text-align: left; font-size: 14px; color: #c8d2e7; gap: 12px; padding: 0 14px }
+    .menu button:hover { background: #26334e }
+    .menu button[aria-current=step] { background: #ffffff0d; color: var(--gold) }
+    .menu button span { font: 12px var(--mono); opacity: .75 }
+    .menu button[aria-current=step]::after { content: "✦"; margin-left: auto }
+    .lesson { display: grid; grid-template-columns: 34.8% 61%; justify-content: space-between; align-items: center; position: relative }
+    .story { position: relative; z-index: 1; align-self: center }
+    .eyebrow { gap: 11px; color: #acbce0; font: 500 clamp(11px, .92vw, 15px)/1.5 var(--mono); letter-spacing: .095em }
+    .eyebrow svg { width: 15px; height: 15px; fill: var(--gold) }
+    .count { color: var(--gold); letter-spacing: .035em }
+    .topic { white-space: nowrap }
+    .title { margin: clamp(18px, 1.6vw, 28px) 0 0; font-weight: 750; font-size: clamp(38px, 4.21vw, 70px); letter-spacing: -.052em; line-height: 1.24; margin-left: -.046em }
+    .title .period { color: var(--gold); margin-left: .04em }
+    .lead { margin-top: clamp(17px, 1.6vw, 29px); max-width: 21em; color: var(--soft); font-size: clamp(16px, 1.31vw, 21px); letter-spacing: -.022em; line-height: 1.8; text-wrap: pretty }
+    .controls { gap: 12px; margin-top: clamp(25px, 2.7vw, 44px) }
+    .next, .prev { height: clamp(48px, 3.85vw, 60px); border-radius: 10px; justify-content: center; gap: 19px; font-size: clamp(15px, 1.14vw, 18px); font-weight: 700; letter-spacing: -.025em; transition: transform .2s, background .2s, border-color .2s }
+    .next { background: var(--gold); color: #251b16; padding-inline: 23px; box-shadow: 0 2px 4px #06091336, inset 0 1px #fff4cb75 }
+    .next .symbol { stroke-width: 2 }
+    .next:hover { transform: translateY(-2px); background: #ffda91 }
+    .prev { color: var(--gold); width: clamp(48px, 3.85vw, 60px); border: 1px solid #495577; background: #121b30b3 }
+    .prev:hover { background: #23304b; border-color: #8492ad }
+    .next:active, .prev:active { transform: translateY(1px) }
+    .visual { position: relative; width: 100%; isolation: isolate }
+    #diagram { width: 100%; height: auto; aspect-ratio: 860 / 680; font-family: var(--sans) }
+    #diagram .mono { font-family: var(--mono) }
+    #diagram .bot { shape-rendering: crispEdges }
+    #diagram .node-label { font-size: 24px; fill: #edf3ff; font-weight: 650; letter-spacing: -.8px }
+    #diagram .measure { font-size: 20px; font-weight: 550; letter-spacing: -.5px }
+    #diagram .pixel { shape-rendering: crispEdges }
+    #diagram .plate { pointer-events: none }
+    .lesson:not(.quiz) .layer { cursor: pointer }
+    .detail #diagram .plate { pointer-events: auto }
+    .detail .layer:hover .plane { stroke: #fff2be; stroke-width: 3 }
+    .detail .layer.is-current .rim { stroke: var(--gold); stroke-width: 2.6 }
+    .layer-nav { position: absolute; inset: 2% -2.8% 2% auto; width: 21%; display: grid; grid-template-rows: repeat(6, 1fr) }
+    .layer-nav[aria-hidden=true] { opacity: 0; visibility: hidden; pointer-events: none }
+    .layer-link { display: flex; justify-content: center; align-items: flex-start; flex-direction: column; text-align: left; color: #aab9d6; white-space: nowrap; gap: .32em; padding-left: 9%; border-radius: 5px }
+    .layer-link strong { font-size: clamp(13px, 1.19vw, 20px); font-weight: 650; letter-spacing: -.036em }
+    .layer-link span { font: 400 clamp(10px, .9vw, 15px)/1.4 var(--mono); color: #8595b6 }
+    .layer-link:hover, .layer-link[aria-current=step], .layer-link[aria-current=step] span { color: var(--gold) }
+    .orbit { width: min(5.5vw, 90px); position: absolute; left: 25%; top: 2%; pointer-events: none; animation: float 7s infinite ease-in-out; transform-origin: center }
+    @keyframes float { 0%,100% { transform: translateY(-5px) rotate(-9deg) } 50% { transform: translate(7px, 6px) rotate(4deg) } }
+    .foot { align-self: end; justify-content: center; padding-bottom: clamp(16px, 4.5vh, 44px); position: relative }
+    .hint { color: #8e9bb8; font-size: 13px; gap: 9px; letter-spacing: .02em; min-height: 28px }
+    .hint:hover { color: var(--gold) }
+    .hint .symbol { width: 17px; height: 22px }
+    .wheel { animation: scroll 2.3s infinite }
+    @keyframes scroll { 0%, 20% { transform: translateY(-1px); opacity: 0 } 35% { opacity: 1 } 80%, 100% { transform: translateY(5px); opacity: 0 } }
+    .progress { display: flex }
+    .progress button { display: grid; place-items: center; height: 28px; width: 26px }
+    .progress button::before { content: ''; width: 6px; height: 6px; border-radius: 5px; background: #506081; transition: width .25s, background .25s }
+    .progress button:hover::before { background: white }
+    .progress button[aria-current=step]::before { background: var(--gold); width: 21px }
+    .frozen *, .frozen *::before { animation-play-state: paused !important; transition: none !important }
+    .choices { display: grid; gap: 9px; margin-top: 22px; max-width: 360px }
+    .choices button { display: flex; align-items: center; gap: 13px; border: 1px solid #3a496a; background: #152139; padding: 12px 16px; border-radius: 9px; font-size: 15px; text-align: left }
+    .choices button span { color: var(--gold); font: 14px var(--mono) }
+    .choices button:hover { border-color: var(--gold) }
+    .choices button[aria-pressed=true] { border-color: #ff9a99 }
+    .feedback { color: #ffd0be; font-size: 15px; line-height: 1.65; max-width: 23em; margin-top: 14px }
+    .quiz .title { font-size: clamp(31px, 3vw, 50px) }
+    .quiz .controls { margin-top: 20px }
+    .quiz .lead { margin-top: 16px; line-height: 1.65 }
+    @media (min-width: 801px) {
+      .lesson { width: min(var(--page-width), 160svh) }
+      .title { font-size: min(4.21vw, 7.7svh, 70px) }
+      .lead { font-size: clamp(15px, min(1.31vw, 2.65svh), 21px) }
+      .detail .lead { min-height: 4lh }
+      .eyebrow { font-size: clamp(11px, min(.92vw, 1.86svh), 15px) }
+      .layer-link strong { font-size: clamp(13px, min(1.19vw, 2.4svh), 20px) }
+      .layer-link span { font-size: clamp(10px, min(.9vw, 1.8svh), 15px) }
+      .quiz .title { font-size: min(3vw, 5.8svh, 50px) }
+      .orbit { top: 0; left: 26%; width: min(5.45vw, 9svh, 88px) }
+      .detail .orbit, .review .orbit { left: 29%; width: min(4.5vw, 7.5svh, 68px) }
+    }
+    @media (min-width: 801px) and (max-height: 710px), (min-width: 801px) and (max-width: 1060px) {
+      .topbar { padding-top: 12px }
+      .foot { padding-bottom: 10px }
+      .orbit { top: -5% }
+      .detail .orbit, .review .orbit { display: none }
+      .title { margin-top: 12px }
+      .lead { margin-top: 14px; line-height: 1.65 }
+      .controls { margin-top: 22px }
+      .next, .prev { height: 44px; font-size: 15px }
+      .prev { width: 44px }
+      .choices { margin-top: 14px; gap: 6px }
+      .choices button { padding: 10px 12px; font-size: 14px }
+      .quiz .lead, .feedback { font-size: 14px; margin-top: 10px }
+      .quiz .controls { margin-top: 14px }
+    }
+    @media (max-width: 800px), (orientation: portrait) {
+      :root { --page-width: min(89vw, 575px) }
+      .topbar { padding-top: 15px }
+      .brand { font-size: 18px; gap: 8px }
+      .brand svg { width: 32px; height: 30px }
+      .utilities { gap: 12px }
+      .menu-toggle { gap: 6px; font-size: 13px }
+      .menu-toggle .symbol:first-child { width: 17px }
+      .lesson { grid-template-columns: 100%; gap: clamp(20px, 3.5svh, 42px) }
+      .eyebrow { font-size: clamp(10px, 2.76vw, 14px); gap: 8px; letter-spacing: .065em }
+      .eyebrow svg { width: 13px; height: 13px }
+      .title { font-size: clamp(31px, 9.7vw, 54px); margin-top: 12px; line-height: 1.2 }
+      .lead { max-width: none; margin-top: 13px; font-size: clamp(15px, 3.95vw, 18px); line-height: 1.65 }
+      .orbit { top: 9%; left: auto; right: 1%; width: clamp(41px, 12vw, 67px) }
+      .controls { gap: 8px; margin-top: 19px }
+      .prev, .next { height: 44px; border-radius: 8px; font-size: 14px }
+      .next { padding-inline: 18px; gap: 15px }
+      .next .symbol { width: 17px }
+      .prev { width: 44px }
+      .foot { padding-bottom: 18px }
+      .hint { font-size: 12px }
+      .hint .symbol { width: 15px }
+      .visual { margin: 0 auto; max-width: min(100%, 57svh) }
+      .detail .orbit, .review .orbit { display: none }
+      .detail .controls, .review .controls { position: absolute; top: 0; right: 0; margin: 0 }
+      .detail .eyebrow, .review .eyebrow { min-height: 40px; font-size: 13px; letter-spacing: 0 }
+      .detail .title, .review .title { font-size: clamp(23px, 6.68vw, 37px) }
+      .detail .title br, .review .title br { display: none }
+      .detail .lead, .review .lead { min-height: 0; margin-top: 12px }
+      .detail .next, .review .next, .prev { width: 40px; height: 40px; padding: 0 }
+      .detail .next span, .review .next span { display: none }
+      .layer-nav { display: none; position: static; width: 100%; margin-top: 11px; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 41px); gap: 0 5px }
+      .detail .visual { max-width: min(100%, 42svh) }
+      .detail .layer-nav { display: grid }
+      .layer-link { align-items: center; padding: 0; border-bottom: 1px solid #394860; border-radius: 0 }
+      .layer-link strong { font-size: clamp(12px, 3.4vw, 15px) }
+      .layer-link[aria-current=step] { border-bottom-color: var(--gold) }
+      .layer-link span { display: none }
+      .choices { max-width: none; margin-top: 15px; gap: 7px }
+      .choices button { padding: 10px 13px; font-size: 14px }
+      .feedback { font-size: 14px; margin-top: 11px; max-width: none }
+      .review .visual { max-width: min(100%, 44svh) }
+    }
+    @media (max-width: 800px) and (max-height: 775px) {
+      .topbar { padding-top: 6px }
+      .foot { padding-bottom: 4px }
+      .orbit { top: 7% }
+      .lesson { gap: 15px }
+      .title { margin-top: 9px; font-size: min(9vw, 38px) }
+      .lead, .detail .lead, .review .lead { font-size: 14px; line-height: 1.55; margin-top: 9px }
+      .next { height: 42px }
+      .controls { margin-top: 15px }
+      .detail .visual { max-width: min(100%, 41svh) }
+      .layer-nav { grid-template-rows: repeat(2, 36px); margin-top: 6px }
+      .choices { gap: 5px; margin-top: 10px }
+      .choices button { padding: 8px 12px; font-size: 13px }
+      .feedback { font-size: 13px; margin-top: 7px; line-height: 1.5 }
+      .quiz .visual { max-width: min(100%, 38svh) }
+    }
+    @media (max-width: 800px) and (max-height: 676px) {
+      .foot { display: none }
+      .stage { grid-template-rows: auto 1fr; gap: 10px; padding-bottom: 12px }
+      .quiz .visual { max-width: min(100%, 34svh) }
+    }
+    @media (max-height: 590px), (max-width: 349px) and (max-height: 660px) {
+      .journey { height: auto }
+      .stage { position: relative; height: auto; min-height: var(--stage-height); gap: 23px; grid-template-rows: auto 1fr auto; padding-bottom: 15px }
+      .lesson { width: var(--page-width) }
+      .title { font-size: min(4.2vw, 56px) }
+      .detail .visual, .visual, .review .visual { max-width: 100% }
+      .hint { display: none }
+      .orbit { display: none }
+    }
+    @media (max-width: 800px) and (max-height: 590px), (max-width: 349px) and (max-height: 660px) {
+      .title { font-size: min(8.4vw, 40px) }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="down" d="M12 4v16m-7-7 7 7 7-7"/>
+      <path id="up" d="M12 20V4m-7 7 7-7 7 7"/>
+      <path id="replay" d="M3 4v6h6M3.3 10a9 9 0 1 1 .8 6"/>
+      <path id="pause" d="M8 6v12m8-12v12" stroke-width="3.3"/>
+      <path id="play" d="M6 4v16l13-8z" fill="currentColor"/>
+      <path id="spark" d="M12 0c1.8 7.5 4.5 10.2 12 12-7.5 1.8-10.2 4.5-12 12C10.2 16.5 7.5 13.8 0 12 7.5 10.2 10.2 7.5 12 0Z"/>
+    </defs>
+  </svg>
+  <div class="sky" aria-hidden="true"><canvas id="stars"></canvas></div>
+  <main class="journey">
+    <div class="stage">
+      <header class="topbar">
+        <button class="brand" data-go="0" aria-label="Orbit Lab 처음으로">
+          <svg viewBox="0 0 42 36" aria-hidden="true">
+            <g transform="rotate(-28 21 18)">
+              <circle cx="21" cy="18" r="12.5" fill="#ffcd79"/>
+              <path d="M9 21q16 3 24-1a12.5 12.5 0 0 1-24 1" fill="#ec966d"/>
+              <path d="M8 13C-4 15-3 23 21 23s25-8 13-10" fill="none" stroke="#0a0f1e" stroke-width="5.5"/>
+              <path d="M8 13C-4 15-3 23 21 23s25-8 13-10" fill="none" stroke="#ffdc91" stroke-width="2.5"/>
+            </g>
+            <use href="#spark" transform="translate(31 -1) scale(.36)" fill="#ffe3a7"/>
+          </svg>
+          Orbit Lab
+        </button>
+        <div class="utilities">
+          <button class="menu-toggle" aria-expanded="false" aria-controls="menu">
+            <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+            레이어 목록
+            <svg class="symbol chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+          </button>
+          <div class="divider"></div>
+          <button class="motion" aria-label="애니메이션 멈추기" title="애니메이션 멈추기">
+            <svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><use href="#pause"/></svg>
+          </button>
+        </div>
+        <nav class="menu" id="menu" aria-label="학습 목차" hidden></nav>
+      </header>
+      <section class="lesson" aria-label="AI 에이전트 오케스트레이션 학습">
+        <div class="story">
+          <div class="copy" aria-live="polite" aria-atomic="true">
+            <div class="eyebrow">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#spark"/></svg>
+              <span class="count" hidden></span>
+              <span class="topic">ORCHESTRATION ENGINEERING</span>
+            </div>
+            <h1 class="title">오케스트레이션<br>엔지니어링<span class="period">.</span></h1>
+            <p class="lead">여러 AI 에이전트가 하나의 목표를 이루도록 각자의 역할과 작업 순서, 결과를 합치는 방법을 설계합니다.</p>
+          </div>
+          <div class="choices" role="group" aria-label="복구 방법 선택" hidden>
+            <button data-answer="all"><span>A</span>두 에이전트를 모두 다시 실행한다</button>
+            <button data-answer="weather"><span>B</span>기상 조회만 다시 시도한다</button>
+            <button data-answer="skip"><span>C</span>월몰 시각만으로 답을 만든다</button>
+          </div>
+          <p class="feedback" role="status" hidden></p>
+          <div class="controls">
+            <button class="prev" aria-label="이전 단계" hidden><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><use href="#up"/></svg></button>
+            <button class="next">
+              <span>레이어 펼치기</span>
+              <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><use href="#down"/></svg>
+            </button>
+          </div>
+        </div>
+        <figure class="visual" aria-label="별 관측 시간 추천 워크플로">
+          <svg id="diagram" viewBox="0 0 860 680" role="img" aria-labelledby="flow-desc">
+            <title id="flow-desc">오늘 밤 별 보기 좋은 시간을 묻자 오케스트레이터가 기상과 천문 정보를 병렬로 조회하고 결과를 검증해 밤 10시부터 11시까지를 추천합니다.</title>
+            <defs>
+              <linearGradient id="canvas" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#162038"/><stop offset="1" stop-color="#10182d"/>
+              </linearGradient>
+              <linearGradient id="toolbar" x2="0" y2="1">
+                <stop stop-color="#27334e"/><stop offset="1" stop-color="#202b44"/>
+              </linearGradient>
+              <linearGradient id="gold-glass">
+                <stop stop-color="#39303a"/><stop offset="1" stop-color="#282639"/>
+              </linearGradient>
+              <linearGradient id="blue-glass">
+                <stop stop-color="#1b3656"/><stop offset="1" stop-color="#182843"/>
+              </linearGradient>
+              <linearGradient id="violet-glass">
+                <stop stop-color="#312c5a"/><stop offset="1" stop-color="#262444"/>
+              </linearGradient>
+              <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse" x="1" y="2">
+                <circle cx="6" cy="6" r="1.15" fill="#8295c5" opacity=".32"/>
+              </pattern>
+              <pattern id="mesh" width="30" height="30" patternUnits="userSpaceOnUse">
+                <path d="M0 30V0H30" stroke="#7eabff" opacity=".22" fill="none"/>
+              </pattern>
+              <filter id="soft-glow" x="-160%" y="-160%" width="420%" height="420%">
+                <feGaussianBlur stdDeviation="4"/>
+              </filter>
+              <clipPath id="landscape"><path d="M0 0h860v164q0 16-16 16H16Q0 180 0 164Z"/></clipPath>
+              <g id="robot" class="bot">
+                <path fill="var(--shade)" d="M5 7h14v1h2v2h2v6h-2v2h-2v1H5v-1H3v-2H1v-6h2V8h2z"/>
+                <path fill="currentColor" d="M5 6h14v1h1v1h1v7h-1v2h-2v1H6v-1H4v-2H3V8h1V7h1z"/>
+                <path fill="var(--shine)" d="M5 6h14v1H6v1H5v2H4V7h1zM1 10h2v5H1zm20 0h2v5h-2z"/>
+                <path fill="#11172c" d="M7 9h10v1h2v5h-2v1H7v-1H5v-5h2z"/>
+                <path fill="var(--shine)" d="M8 11h2v3H8zm6 0h2v3h-2z"/>
+                <path fill="currentColor" d="M7 19h4v2H7zm6 0h4v2h-4z"/>
+              </g>
+              <g id="boss" color="#ffbe5e" style="--shade:#cb714b;--shine:#ffe7a0">
+                <path fill="currentColor" d="M11 3h2v4h-2zM10 1h4v3h-4z"/>
+                <use href="#robot"/>
+                <path fill="#fff3c7" d="M10 1h2v2h-2zM6 7h4v1H6z"/>
+              </g>
+              <g id="weather-bot" color="#70bcff" style="--shade:#3975cf;--shine:#b1eaff">
+                <path fill="currentColor" d="M5 3h2v2h2v2H7V5H5zM15 5h2V3h2v2h-2v2h-2z"/>
+                <use href="#robot"/>
+                <path fill="#c2eaff" d="M0 11h2v3H0zm22 0h2v3h-2z"/>
+              </g>
+              <g id="moon-bot" color="#af8aff" style="--shade:#7351c7;--shine:#e2c9ff">
+                <path fill="currentColor" d="M4 3h2v1h2v1h1v2H4zm16 0h-2v1h-2v1h-1v2h5z"/>
+                <path fill="#f9bdea" d="M5 5h2v2H5zm12 0h2v2h-2z"/>
+                <use href="#robot"/>
+                <path fill="#fff0c9" d="M11 6h2v2h-2z"/>
+              </g>
+              <path id="cloud" d="M5.8 19a4.8 4.8 0 1 1 0-9.6 6.5 6.5 0 0 1 12.9 1 4.3 4.3 0 1 1 .2 8.6Z"/>
+              <path id="moon" d="M20.9 14a9 9 0 0 1-11-11A9 9 0 1 0 20.9 14Z"/>
+              <g id="check" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><path d="m7.5 12 3 3 6-6"/>
+              </g>
+              <g id="packet"><circle r="7" fill="currentColor" opacity=".55" filter="url(#soft-glow)"/><circle r="4" fill="currentColor"/></g>
+              <g id="links" fill="none" stroke-width="2.5">
+                <path id="to-plan" d="M430 126V158" stroke="#facc80"/>
+                <path id="to-cloud" d="M430 234v11q0 12-12 12H256q-12 0-12 12v13" stroke="#6b9ed9"/>
+                <path id="to-moon" d="M430 234v11q0 12 12 12h162q12 0 12 12v13" stroke="#a08ae3"/>
+                <path id="from-cloud" d="M244 404v9q0 12 12 12h162q12 0 12 12v7" stroke="#6b9ed9"/>
+                <path id="from-moon" d="M616 404v9q0 12-12 12H442q-12 0-12 12v7" stroke="#a08ae3"/>
+                <path id="to-result" d="M430 486v35" stroke="#72d8c0"/>
+              </g>
+            </defs>
+
+            <g id="desktop">
+              <rect width="860" height="680" rx="16" fill="url(#canvas)" stroke="#47577a" stroke-width="2"/>
+              <rect x="1" y="49" width="858" height="465" fill="url(#dots)"/>
+              <use href="#links" opacity=".76"/>
+              <g id="signals" visibility="hidden">
+                <use href="#packet" color="#ffdb8f"/>
+                <use href="#packet" color="#88ccff"/>
+                <use href="#packet" color="#c5adff"/>
+                <use href="#packet" color="#88ccff"/>
+                <use href="#packet" color="#c5adff"/>
+                <use href="#packet" color="#8ef6d0"/>
+              </g>
+            </g>
+            <g id="guides" fill="none" stroke="#7a98cb" stroke-dasharray="3 6" stroke-width="1.4"></g>
+
+            <!-- Each group keeps its coordinates in the assembled workflow. -->
+            <g id="layers">
+              <g class="layer" data-layer="6">
+                <g transform="translate(0 500)" clip-path="url(#landscape)">
+                  <defs>
+                    <linearGradient id="twilight" x1="0" y1="0" x2="0" y2="1">
+                      <stop stop-color="#1a2050"/><stop offset=".33" stop-color="#524a9d"/>
+                      <stop offset=".62" stop-color="#bc74b7"/><stop offset=".8" stop-color="#ff987d"/><stop offset="1" stop-color="#efa889"/>
+                    </linearGradient>
+                    <radialGradient id="afterglow">
+                      <stop stop-color="#ffb89b" stop-opacity=".85"/><stop offset="1" stop-color="#e3618a" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="night-shade">
+                      <stop stop-color="#111931" stop-opacity=".95"/><stop offset=".3" stop-color="#161d42" stop-opacity=".78"/>
+                      <stop offset=".62" stop-color="#2e245a" stop-opacity="0"/>
+                    </linearGradient>
+                    <linearGradient id="planet" x1="0" y1="0" x2=".35" y2="1">
+                      <stop stop-color="#fff1ad"/><stop offset=".45" stop-color="#ffc37f"/><stop offset=".75" stop-color="#ff8e7d"/><stop offset="1" stop-color="#d95b97"/>
+                    </linearGradient>
+                    <linearGradient id="rings">
+                      <stop stop-color="#d58ebe"/><stop offset=".23" stop-color="#ffe8b1"/><stop offset=".7" stop-color="#ffbc96"/><stop offset="1" stop-color="#ad78bb"/>
+                    </linearGradient>
+                    <clipPath id="sphere"><circle r="52"/></clipPath>
+                  </defs>
+                  <rect width="860" height="180" fill="url(#twilight)"/>
+                  <ellipse cx="621" cy="128" rx="312" ry="151" fill="url(#afterglow)"/>
+                  <g id="distant-stars"></g>
+                  <g stroke-linecap="round" stroke-width="2">
+                    <path d="m445 43 48-26m238 40 19-11" stroke="#f7dcff" opacity=".75"/>
+                    <path d="m445 43 9-5m277 19 6-3" stroke="#fff3c5" stroke-width="3"/>
+                  </g>
+                  <g transform="translate(618 78) rotate(-17)">
+                    <ellipse rx="106" ry="15.5" stroke="#f0a8b1" stroke-width="5" fill="none"/>
+                    <ellipse rx="115" ry="19" stroke="#ffc5ac" stroke-width="1.5" fill="none" opacity=".8"/>
+                    <circle r="52" fill="url(#planet)"/>
+                    <g clip-path="url(#sphere)">
+                      <path d="M-52-30H13v3h-65zM4-26h44v2H4zM-56-15h86v5h-86zM-35-8h85v2h-85zM-55 20h90v3h-90zM-29 28H1v2h-30z" opacity=".35" fill="#fff4a8"/>
+                      <path d="M-52 7h86v4h-86zM-40 33h80v6h-80z" fill="#cc497b" opacity=".31"/>
+                      <path d="M-70 6Q0 25 70 9v7Q0 36-70 15Z" fill="#ba4b79" opacity=".46"/>
+                    </g>
+                    <path d="M-106 0a106 15.5 0 0 0 212 0" fill="none" stroke="url(#rings)" stroke-width="6"/>
+                    <path d="M-115 0a115 19 0 0 0 230 0" fill="none" stroke="#ffd9ac" stroke-width="1.6"/>
+                  </g>
+                  <g id="terrain" class="pixel"></g>
+                  <rect width="860" height="180" fill="url(#night-shade)"/>
+                  <g id="scenery-stars"></g>
+                  <g transform="translate(48 47)">
+                    <use href="#spark" transform="translate(0 1) scale(.85)" fill="#ffd68a"/>
+                    <text id="result-title" x="31" y="19" fill="#ffda90" font-size="21" font-weight="650" letter-spacing="-.5">추천 관측 시간</text>
+                    <text id="result" class="mono" y="78" fill="#fffbf5" font-size="46" font-weight="700" letter-spacing="-1">22:00 – 23:00</text>
+                  </g>
+                </g>
+                <path class="rim" d="M0 500H860V664Q860 680 844 680H16Q0 680 0 664Z" fill="none" stroke="#556687" stroke-width="1.7"/>
+              </g>
+
+              <g class="layer" data-layer="5">
+                <g transform="translate(430 465)">
+                  <rect id="validation-fill" x="-105" y="-22" width="210" height="44" rx="22" fill="#143535" stroke="#53998e" stroke-width="1.6"/>
+                  <use id="status-icon" href="#check" transform="translate(-77 -12)" color="#83e8c2" stroke="currentColor" stroke-linecap="round"/>
+                  <text id="validation" x="15" y="7.5" text-anchor="middle" font-weight="600" fill="#9beacb" font-size="21" letter-spacing="-.5">결과 검증 완료</text>
+                </g>
+              </g>
+
+              <g class="layer" data-layer="4">
+                <g transform="translate(94 354)">
+                  <path id="weather-fill" d="M0 0H300V37Q300 50 287 50H13Q0 50 0 37Z" fill="#192c47" stroke="#5188be" stroke-width="1.8"/>
+                  <g id="weather-value" fill="#97d4ff">
+                    <use href="#cloud" x="57" y="13"/>
+                    <text class="measure" x="93" y="32">구름량</text>
+                    <text class="mono" x="190" y="33" font-size="22" font-weight="600">12%</text>
+                  </g>
+                  <text id="timeout" x="150" y="32" fill="#ffa7a6" text-anchor="middle" class="measure" visibility="hidden">조회 시간 초과</text>
+                </g>
+                <g transform="translate(466 354)">
+                  <path d="M0 0H300V37Q300 50 287 50H13Q0 50 0 37Z" fill="#252343" stroke="#8d73d1" stroke-width="1.8"/>
+                  <g fill="#c5adff">
+                    <use href="#moon" x="53" y="13"/>
+                    <text class="measure" x="89" y="32">월몰</text>
+                    <text class="mono" x="177" y="33" font-size="22" font-weight="600">21:40</text>
+                  </g>
+                </g>
+              </g>
+
+              <g class="layer" data-layer="3">
+                <g transform="translate(94 282)">
+                  <path d="M0 72V13Q0 0 13 0H287Q300 0 300 13V72Z" fill="url(#blue-glass)" stroke="#5188be" stroke-width="1.8"/>
+                  <use href="#weather-bot" transform="translate(40 9) scale(2.4)"/>
+                  <text class="node-label" x="116" y="45">기상 에이전트</text>
+                </g>
+                <g transform="translate(466 282)">
+                  <path d="M0 72V13Q0 0 13 0H287Q300 0 300 13V72Z" fill="url(#violet-glass)" stroke="#8d73d1" stroke-width="1.8"/>
+                  <use href="#moon-bot" transform="translate(40 9) scale(2.4)"/>
+                  <text class="node-label" x="116" y="45">천문 에이전트</text>
+                </g>
+              </g>
+
+              <g class="layer" data-layer="2">
+                <rect x="268" y="158" width="324" height="76" rx="14" fill="url(#gold-glass)" stroke="#e8b667" stroke-width="2.2"/>
+                <use href="#boss" transform="translate(302 165) scale(2.75)"/>
+                <text class="node-label" style="fill:#ffe1a0" x="388" y="205">오케스트레이터</text>
+              </g>
+
+              <g class="layer" data-layer="1">
+                <path d="M0 16Q0 0 16 0H844Q860 0 860 16V49H0Z" fill="url(#toolbar)" stroke="#506182" stroke-width="1.7"/>
+                <circle cx="26" cy="24.5" r="6.2" fill="#ff8d8d"/>
+                <circle cx="48" cy="24.5" r="6.2" fill="#ffce77"/>
+                <circle cx="70" cy="24.5" r="6.2" fill="#77d7b2"/>
+                <path d="M97 14V35" stroke="#52617c" stroke-width="1.5"/>
+                <text class="mono" x="119" y="31" font-size="19" fill="#c1cce3">stargazer.flow</text>
+                <circle id="sim-dot" cx="690" cy="24.5" r="4.8" fill="#79e3bf"/>
+                <text class="mono" font-size="16" letter-spacing="1.5" x="707" y="30" fill="#c1cce3">SIMULATION</text>
+                <rect x="227" y="74" width="406" height="52" rx="26" fill="#242f4a" stroke="#607195" stroke-width="1.6"/>
+                <g transform="translate(265 87)" stroke="#bdc9e8" stroke-linejoin="round" stroke-width="2.2" fill="none">
+                  <path d="M6 3h14q4 0 4 4v9q0 4-4 4H10l-6 5v-5q-2-1-2-4V7q0-4 4-4Z"/>
+                  <path d="M7 11.5h12" stroke-dasharray="2.4 2.4"/>
+                </g>
+                <text x="307" y="108" font-size="23" font-weight="550" fill="#eef2ff" letter-spacing="-.75">오늘 밤 별 보기 좋은 시간은?</text>
+              </g>
+            </g>
+            <g id="leaders" fill="none"></g>
+          </svg>
+          <nav class="layer-nav" aria-hidden="true" aria-label="다이어그램 레이어"></nav>
+        </figure>
+        <svg class="orbit" viewBox="0 0 38 36" aria-hidden="true" shape-rendering="crispEdges">
+          <g transform="rotate(16 19 18)">
+            <path fill="#788abd" d="M9 7h3v15H5v-3H3v-8h2V9h4zm4 14h14v8h-4v3h-5v-4h-3v3h-5v-6h3z"/>
+            <path fill="#e77c77" d="M6 12h5v8H6zM3 15v7h3v3H4v-1H1v-9z"/>
+            <path fill="#a8bcf3" d="M14 2h12v2h4v2h2v4h2v7h-3v4h-6v2H11v-3H8V8h2V5h4z"/>
+            <path fill="#f5f4fd" d="M14 3h12v2h4v2h2v10h-3v2H14v-2h-3V8h1V6h2zm-2 18h15v4h-3v3h-4v-3h-5v3h-5v-3h2z"/>
+            <path fill="#233154" d="M17 6h10v2h3v2h2v6h-3v2H16v-2h-2V9h3z"/>
+            <path fill="#f59857" d="M18 8h9v2h3v5H18z"/>
+            <path fill="#ffd77c" d="M18 8h9v2h2v2H18zM16 22h6v2h-6z"/>
+            <path fill="#fff9ca" d="M20 8h5v2h-5zm-2 2h2v2h-2z"/>
+            <path fill="#d7e4ff" d="M8 17h5v5H8v2H5v-4h3zm19 3h5v-3h3v5h-3v2h-5z"/>
+            <path fill="#799aff" d="M7 28h3v3H7zM4 32h2v2H4zM14 32h2v2h-2z"/>
+          </g>
+        </svg>
+      </section>
+      <footer class="foot">
+        <button class="hint" data-go="1">
+          <svg class="symbol" viewBox="0 0 18 24" aria-hidden="true"><rect x="2" y="1.5" width="14" height="21" rx="7"/><path class="wheel" d="M9 6v3"/></svg>
+          스크롤하여 탐색
+        </button>
+        <nav class="progress" aria-label="단계 이동" hidden></nav>
+      </footer>
+    </div>
+  </main>
+  <noscript>레이어를 탐색하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+  <script>
+    const $ = selector => document.querySelector(selector);
+    const $$ = selector => Array.from(document.querySelectorAll(selector));
+
+    // A repeatable night sky keeps the stars still when a lesson changes.
+    function randomSequence(seed) {
+      return () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+    }
+
+    function drawSky() {
+      const canvas = $('#stars');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const scale = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      ctx.scale(scale, scale);
+      const random = randomSequence(2047);
+      for (let i = 0; i < w * h / 2050; i++) {
+        const x = Math.round(random() * w), y = Math.round(random() * h);
+        const r = random() ** 3 * 1.6 + .6;
+        ctx.fillStyle = random() < .77 ? '#97b4f3' : '#ffdfac';
+        ctx.globalAlpha = .20 + random() * .51;
+        ctx.fillRect(x, y, r, r);
+      }
+      for (const [x, y, r, gold] of [
+        [.067, .19, 4], [.21, .125, 2.5, 1], [.342, .164, 5.5, 1], [.258, .252, 3],
+        [.032, .59, 3.5, 1], [.315, .805, 5], [.198, .902, 3, 1], [.477, .903, 3],
+        [.69, .099, 4], [.956, .31, 3, 1], [.972, .73, 4], [.801, .937, 4.5, 1],
+        [.106, .823, 3], [.582, .045, 2.5, 1], [.367, .63, 3.5, 1]
+      ]) {
+        if (w <= 800 && x < .9 && y > .10 && y < .5) continue;
+        const size = w < 600 ? r * .66 : r;
+        ctx.save();
+        ctx.translate(x * w, y * h);
+        ctx.globalAlpha = .9;
+        ctx.fillStyle = gold ? '#ffce7a' : '#abc4ff';
+        ctx.fillRect(-size, -.6, size * 2, 1.2);
+        ctx.fillRect(-.6, -size, 1.2, size * 2);
+        ctx.fillRect(-1.3, -1.3, 2.6, 2.6);
+        ctx.restore();
+      }
+    }
+
+    function drawLandscape() {
+      const random = randomSequence(733);
+      const pixel = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+      let stars = '', terrain = '';
+      for (let i = 0; i < 190; i++) {
+        const x = Math.floor(random() * 860), y = Math.floor(random() * 115);
+        const r = random() > .85 ? 2 : 1;
+        stars += pixel(x, y, r, r, random() > .65 ? '#ffe4a1' : '#d8d2ff');
+      }
+      $('#distant-stars').innerHTML = stars;
+      $('#scenery-stars').innerHTML = [[363,56,12],[492,86,10],[529,29,8],[699,72,10],[787,27,12],[421,92,6],[152,25,5],[24,95,6],[735,12,6]].map(
+        ([x,y,r]) => `<use href="#spark" fill="#ffe5b0" transform="translate(${x} ${y}) scale(${r/24})"/>`
+      ).join('');
+
+      // Stagger the ridge lines, then add pines and an observatory in silhouette.
+      for (let i = 0; i < 36; i++) {
+        const x = Math.floor(random() * 860), y = 83 + Math.floor(random() * 43);
+        terrain += pixel(x, y, 5 + Math.floor(random() * 59), 1 + Math.floor(random() * 3), '#ffcbc252');
+      }
+      function ridge(heights, step, color) {
+        let path = 'M0 180';
+        const span = 860 / (heights.length - 1);
+        for (let x = 0; x < 860; x += step) {
+          const i = Math.floor(x / span), t = x / span - i;
+          const y = heights[i] * (1 - t) + heights[i + 1] * t + random() * 6;
+          path += `V${2 * Math.round(y / 2)}h${step}`;
+        }
+        terrain += `<path d="${path}V180Z" fill="${color}"/>`;
+      }
+      ridge([118,110,120,91,125,101,112,76,112,89,117,122,98,85,115,92,112], 5, '#9060a1');
+      ridge([100,122,126,139,128,130,110,138,100,117,134,108,146,129,121,113,88], 5, '#574788');
+      ridge([119,147,140,157,146,139,154,126,138,150,156,143,126,128,114,90], 4, '#303362');
+      for (let i = 0; i < 75; i++) {
+        terrain += pixel(Math.floor(360 + random() * 330), Math.floor(146 + random() * 18), 2, 2, random() > .45 ? '#ffd47d' : '#9ca3ff');
+      }
+      const night = '#0b122a';
+      ridge([156,132,154,159,160,155,143,157,164,163,156,143,139,113,117], 4, '#161e43');
+      terrain += `
+        <path fill="${night}" d="M716 146v-8h14v-7h12v-18h4V94h4v-6h6v-5h8v-3h13v3h7v5h6v6h4v19h10v6h10v23z"/>
+        <path fill="#474175" d="M747 104h45v3h-45zm5 8h2v15h-2zm6-26h6v3h-6zm-4 5h4v5h-4zm-3 6h3v5h-3z"/>
+        <path fill="${night}" d="m758 94-26-19 5-8 28 19zm40 27V85h2v36zm-103 28v-24h2v24z"/>
+        <path fill="#ffe28f" d="M755 116h4v6h-4zm8 0h4v6h-4zm8 0h4v6h-4zm24 7h4v4h-4zm-99 6h2v2h-2z"/>
+        <path fill="#ff9286" d="M798 83h2v3h-2zM733 68h3v3h-3z"/>
+      `;
+      ridge([139,157,149,168,158,160,163,144,155,162,169,169,158,150,131,128,112], 4, night);
+      for (let i = 0; i < 94; i++) {
+        const x = Math.floor(random() * 860);
+        if (x > 727 && x < 810) continue;
+        const y = x > 810 ? 123 : x > 653 ? 162 - (x - 653) / 3.6 : 170 - 12 * Math.sin(x / 50);
+        const h = Math.floor((10 + random() * 32) * (x > 815 || x < 26 ? 1.64 : 1));
+        terrain += pixel(x, Math.floor(y - h), 2, h + 12, night);
+        for (let n = 1; n <= 5; n++) {
+          const w = Math.floor(h * n / 33);
+          terrain += pixel(x - w, Math.floor(y - h + n * h / 7), w * 2 + 2, Math.ceil(h / 7), night);
+        }
+      }
+      $('#terrain').innerHTML = terrain;
+    }
+    drawSky();
+    drawLandscape();
+    new ResizeObserver(drawSky).observe($('.sky'));
+  </script>
+  <script>
+    const chapters = [
+      { name: '전체 흐름', en: $('.topic').textContent,
+        title: $('.title').innerHTML, body: $('.lead').textContent },
+      { name: '요청과 조건', en: 'Input',
+        title: '“좋은 시간”은<br>언제일까요?',
+        body: '먼저 막연한 요청을 확인 가능한 조건으로 바꿉니다. 이 예제에서는 한 시간 단위로 예보를 살펴보고, 달이 진 뒤 구름량이 20% 이하인 첫 구간을 찾습니다.' },
+      { name: '작업 분해', en: 'Planning',
+        title: '일을 어떻게<br>나눌까요?',
+        body: '전체 흐름을 조율하는 오케스트레이터가 구름량 조회와 월몰 시각 조회를 각각 맡깁니다. 두 결과를 모두 받은 뒤에 관측 시간을 고르도록 순서도 정합니다.' },
+      { name: '병렬 실행', en: 'Parallelism',
+        title: '동시에 해도<br>될까요?',
+        body: '기상 에이전트는 예보 도구로 구름량을, 천문 에이전트는 천문 달력으로 달이 지는 시각을 찾습니다. 서로의 결과를 기다릴 필요가 없어 동시에 실행할 수 있습니다.' },
+      { name: '상태 공유', en: 'Shared state',
+        title: '결과를 어디에<br>모을까요?',
+        body: '같은 장소와 날짜에 대해 조회한 값을 하나의 작업 기록에 모읍니다. 이 공유 상태에 22시 구름량 12%와 월몰 시각 21시 40분이 저장됩니다.' },
+      { name: '검증과 재시도', en: 'Validation',
+        title: '값이 하나<br>빠졌다면?',
+        body: '오케스트레이터는 두 값이 모두 있고 형식이 맞는지 검사합니다. 이 예제에서는 실패한 조회만 한 번 더 시도하고, 그래도 값이 없으면 추천을 보류합니다.' },
+      { name: '응답 생성', en: 'Output',
+        title: '왜 밤 10시가<br>좋을까요?',
+        body: '21시에는 아직 달이 떠 있습니다. 22시에는 이미 달이 졌고, 구름량도 12%로 기준을 충족합니다. 두 근거를 종합해 22시부터 23시까지를 추천합니다.' },
+      { name: '확인 문제', en: 'Quick check',
+        title: '기상 조회가<br>멈췄다면?',
+        body: '월몰 시각은 저장됐지만 기상 조회는 시간이 초과됐습니다. 중복 실행을 피하면서 두 조건을 모두 확인하려면 어떻게 할까요?' }
+    ];
+    const solution = {
+      title: '두 결과가<br>모였습니다<span class="period">.</span>',
+      body: '맞습니다. 저장된 월몰 시각은 그대로 쓰고 기상 조회만 다시 실행했습니다. 구름량 12%를 확인했으니 이제 밤 10시부터 한 시간을 추천할 수 있습니다.'
+    };
+    const last = chapters.length - 1;
+    const count = n => String(n).padStart(2, '0');
+    const layers = $$('.layer').reverse();
+    const small = matchMedia('(max-width: 800px), (orientation: portrait)');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let current = -1, solved = false, paused = reduce.matches;
+    const menu = $('#menu'), toggle = $('.menu-toggle'), stepNav = $('.layer-nav');
+    const choices = $('.choices'), feedback = $('.feedback');
+
+    chapters.forEach(({name, en}, i) => {
+      menu.insertAdjacentHTML('beforeend', `<button data-go="${i}"><span>${i === 0 ? '✦' : i === last ? '?' : count(i)}</span>${name}</button>`);
+      $('.progress').insertAdjacentHTML('beforeend', `<button data-go="${i}" aria-label="${name}"></button>`);
+      if (i > 0 && i < last) {
+        stepNav.insertAdjacentHTML('beforeend', `<button class="layer-link" data-go="${i}"><strong>${name}</strong><span lang="en">${en}</span></button>`);
+      }
+    });
+
+    // Coordinates for the flat diagram and for the separated, tilted planes.
+    const flatY = [65, 196, 318, 379, 465, 590];
+    const stackY = [103, 192, 282, 372, 462, 565];
+    const plateHeight = [154, 144, 146, 136, 132, 180];
+    const plates = [], leaders = [], guides = [];
+    layers.forEach((layer, i) => {
+      const h = plateHeight[i], y = flatY[i] - h/2;
+      layer.insertAdjacentHTML('afterbegin', `
+        <g class="plate">
+          <rect class="plane" y="${y}" width="860" height="${h}" rx="13" stroke-width="2.2"/>
+          <rect y="${y}" width="860" height="${h}" rx="13" fill="url(#mesh)" opacity=".6"/>
+          <path d="M10 ${y+h+4}h840" stroke-width="3" opacity=".48"/>
+        </g>`);
+      plates.push(layer.firstElementChild);
+      $('#leaders').insertAdjacentHTML('beforeend', '<g><path stroke-width="1.5"/><circle r="4.6"/></g>');
+      leaders.push($('#leaders').lastElementChild);
+      if (i !== 0) {
+        $('#guides').insertAdjacentHTML('beforeend', '<path/>');
+        guides.push($('#guides').lastElementChild);
+      }
+    });
+
+    const desk = $('#desktop'), diagram = $('#diagram');
+    let spread = 0, focusWeights = layers.map(() => 0);
+    function paintStack() {
+      const p = spread;
+      const compact = small.matches;
+      const width = 860 - (compact ? 170*p : 0);
+      diagram.setAttribute('viewBox', `0 0 ${width} 680`);
+      diagram.style.aspectRatio = width + ' / 680';
+      stepNav.style.opacity = Math.max(0, 4*p - 3);
+      desk.style.opacity = Math.max(0, 1 - 2.1*p);
+      $('#leaders').style.opacity = compact ? 0 : Math.max(0, 4*p - 3);
+      $('#guides').style.opacity = .68*p;
+      let above = 0, prev;
+      layers.forEach((layer, i) => {
+        const active = focusWeights[i];
+        // Affine projection about the center of each layer, with space around the selected one.
+        const a = 1 + p * (-.319 + active * .036);
+        const b = -.105 * p;
+        const c = .237 * p;
+        const d = 1 + p * (-.54 + active * .19);
+        const below = p - above - active;
+        const cx = 430 + p * (-109 + i * 4);
+        const cy = flatY[i] + p * (stackY[i] - flatY[i]) + (above - below) * 13 - (i === 5 ? active*2 : 0);
+        const tx = cx - a * 430 - c * flatY[i];
+        const ty = cy - b * 430 - d * flatY[i];
+        layer.setAttribute('transform', `matrix(${a} ${b} ${c} ${d} ${tx} ${ty})`);
+        layer.style.opacity = 1 - (.32 + .15*above) * p + .32*active;
+        const plate = plates[i];
+        plate.style.opacity = p;
+        const edge = active > .48 ? '#ffca71' : '#6888b7';
+        plate.setAttribute('stroke', edge);
+        plate.firstElementChild.setAttribute('fill', active > .48 ? '#23314e' : '#14233e');
+        plate.firstElementChild.setAttribute('fill-opacity', .65 + active*.23);
+        const x = cx + a*430 + c*24, y = cy + b*430 + d*24;
+        const anchor = 680 * (.1 + .16*i);
+        const leader = leaders[i];
+        leader.firstElementChild.setAttribute('d', `M${x} ${y}L700 ${anchor}`);
+        leader.firstElementChild.setAttribute('stroke', edge);
+        leader.lastElementChild.setAttribute('cx', x);
+        leader.lastElementChild.setAttribute('cy', y);
+        leader.lastElementChild.setAttribute('fill', active > .48 ? '#ffcf7b' : '#91a9d0');
+        if (prev) {
+          const path = [-1,1].map(dir => `M${prev.cx+dir*prev.a*418} ${prev.cy+dir*b*418} L${cx+dir*a*418} ${cy+dir*b*418}`).join('');
+          guides[i-1].setAttribute('d', path);
+        }
+        prev = {cx, cy, a};
+        above += active;
+      });
+    }
+
+    let transitionFrame;
+    function unfold(index, instant = false) {
+      cancelAnimationFrame(transitionFrame);
+      const from = spread, initial = [...focusWeights];
+      const target = Number(index > 0 && index < last);
+      const start = performance.now();
+      const duration = instant || paused ? 0 : Math.abs(target - from) > .5 ? 800 : 440;
+      function render(now) {
+        const t = duration ? Math.min(1, Math.max(0, (now-start)/duration)) : 1;
+        const eased = t*t*(3 - 2*t);
+        spread = from + (target-from)*eased;
+        focusWeights = initial.map((v, i) => v + (Number(i + 1 === index) - v)*eased);
+        paintStack();
+        if (t < 1) transitionFrame = requestAnimationFrame(render);
+      }
+      render(start);
+    }
+  </script>
+  <script>
+    // The example is local. A failed lookup leaves the other agent's value intact.
+    const flowDescription = $('#flow-desc').textContent;
+    function setFailure(failed) {
+      $('#flow-desc').textContent = failed ? '기상 조회가 시간 초과로 실패했습니다. 월몰 시각 21시 40분은 저장됐고 추천은 보류 중입니다.' : flowDescription;
+      $('#weather-fill').setAttribute('fill', failed ? '#402535' : '#192c47');
+      $('#weather-fill').setAttribute('stroke', failed ? '#eb8c90' : '#5188be');
+      $('#weather-value').setAttribute('visibility', failed ? 'hidden' : 'visible');
+      $('#timeout').setAttribute('visibility', failed ? 'visible' : 'hidden');
+      $('#status-icon').setAttribute('href', failed ? '#pause' : '#check');
+      $('#status-icon').setAttribute('color', failed ? '#ffcb88' : '#83e8c2');
+      $('#validation-fill').setAttribute('fill', failed ? '#392d2e' : '#143535');
+      $('#validation-fill').setAttribute('stroke', failed ? '#d99d70' : '#53998e');
+      $('#validation').setAttribute('fill', failed ? '#ffcb88' : '#9beacb');
+      $('#validation').textContent = failed ? '결과 검증 대기' : '결과 검증 완료';
+      $('#result-title').textContent = failed ? '추천 보류' : '추천 관측 시간';
+      $('#result').textContent = failed ? '--:-- – --:--' : '22:00 – 23:00';
+      $('#sim-dot').setAttribute('fill', failed ? '#ffac95' : '#79e3bf');
+    }
+
+    const paths = $$('#links path').map(path => ({path, length: path.getTotalLength()}));
+    const signals = $$('#signals use');
+    let packetFrame;
+    function animateSignals(now) {
+      cancelAnimationFrame(packetFrame);
+      const running = current === 0 || (current === last && solved);
+      $('#signals').style.visibility = running ? 'visible' : 'hidden';
+      if (!running) return;
+      const cycle = (now % 3200) / 3200;
+      const timing = [[0,.14],[.14,.51],[.14,.51],[.51,.88],[.51,.88],[.88,1]];
+      signals.forEach((node, i) => {
+        const [start, end] = timing[i];
+        const t = (cycle-start)/(end-start);
+        node.style.opacity = t < 0 || t > 1 ? 0 : 1;
+        if (t >= 0 && t <= 1) {
+          const {path, length} = paths[i];
+          const {x,y} = path.getPointAtLength(t*length);
+          node.setAttribute('transform', `translate(${x} ${y})`);
+        }
+      });
+      if (!paused) packetFrame = requestAnimationFrame(animateSignals);
+    }
+
+    function show(index, instant = false) {
+      const previous = current;
+      const detail = index > 0 && index < last;
+      const quiz = index === last && !solved;
+      const chapter = index === last && solved ? solution : chapters[index];
+      current = index;
+      if (index !== last) solved = false;
+      const lesson = $('.lesson');
+      lesson.classList.toggle('detail', detail);
+      lesson.classList.toggle('quiz', quiz);
+      lesson.classList.toggle('review', index === last);
+      layers.forEach((layer, i) => layer.classList.toggle('is-current', index === i+1));
+      $('.count').hidden = !detail;
+      $('.count').textContent = detail ? `${count(index)} / ${count(layers.length)}` : '';
+      $('.topic').textContent = solved ? '학습 완료' : index === 0 ? chapter.en : chapter.name;
+      $('.title').innerHTML = index === 0 ? chapter.title : chapter.title.replace('<br>', '<br> ');
+      $('.lead').textContent = chapter.body;
+      choices.hidden = !quiz;
+      feedback.hidden = true;
+      $$('.choices button').forEach(button => button.removeAttribute('aria-pressed'));
+      setFailure(quiz);
+      $('.prev').hidden = index === 0;
+      $('.next span').textContent = index === 0 ? '레이어 펼치기' :
+        index === last ? '처음부터 보기' : index === last-1 ? '문제 풀기' : '다음 레이어';
+      $('.next use').setAttribute('href', index === last ? '#replay' : '#down');
+      $('.next').setAttribute('aria-label', $('.next span').textContent);
+      stepNav.setAttribute('aria-hidden', !detail);
+      $('.hint').hidden = index !== 0;
+      $('.progress').hidden = index === 0;
+      $$('nav [data-go]').forEach(el => {
+        if (Number(el.dataset.go) === index) el.setAttribute('aria-current', 'step');
+        else el.removeAttribute('aria-current');
+      });
+      if (!instant && !paused) {
+        $('.copy').getAnimations().forEach(animation => animation.cancel());
+        $('.copy').animate(
+          [{opacity: .35, transform: `translateY(${index < previous ? -9 : 9}px)`}, {opacity: 1, transform: 'none'}],
+          {duration: 310, easing: 'ease-out'}
+        );
+      }
+      unfold(index, instant);
+      animateSignals(paused ? 960 : performance.now());
+    }
+
+    function setPaused(value) {
+      paused = value;
+      document.body.classList.toggle('frozen', paused);
+      const title = paused ? '애니메이션 재생' : '애니메이션 멈추기';
+      $('.motion').setAttribute('aria-label', title);
+      $('.motion').title = title;
+      $('.motion use').setAttribute('href', paused ? '#play' : '#pause');
+      if (current !== -1) {
+        if (paused) unfold(current, true);
+        animateSignals(paused ? 960 : performance.now());
+      }
+    }
+
+    function setMenu(open) {
+      menu.hidden = !open;
+      toggle.setAttribute('aria-expanded', open);
+      if (open) menu.querySelector('[aria-current]')?.focus({preventScroll: true});
+    }
+
+    const journey = $('.journey'), stage = $('.stage');
+    // With a short screen or an embedded figure, the buttons work independently of scrolling.
+    function scrollRange() {
+      return journey.offsetHeight > stage.offsetHeight + 1
+        ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight) : 0;
+    }
+    function chapterAtScroll() {
+      const range = scrollRange();
+      if (!range) return Math.max(0, current);
+      const n = Math.max(0, Math.min(last, window.scrollY / range * last));
+      if (n < 1) return n < .16 ? 0 : 1;
+      return Math.round(n);
+    }
+    function go(index) {
+      const next = Math.min(last, Math.max(0, index));
+      if (next !== current) show(next);
+      const range = scrollRange();
+      if (range) window.scrollTo({top: range * next / last, behavior: 'instant'});
+      if (document.activeElement?.closest('[hidden]')) $('.next').focus({preventScroll: true});
+    }
+
+    window.addEventListener('scroll', () => {
+      const index = chapterAtScroll();
+      if (index !== current) {
+        setMenu(false);
+        show(index);
+      }
+    }, {passive: true});
+    let stageHeight = stage.offsetHeight;
+    window.addEventListener('resize', () => {
+      paintStack();
+      // Mobile browser chrome can resize the viewport during a swipe.
+      if (stageHeight !== stage.offsetHeight && scrollRange()) go(current);
+      stageHeight = stage.offsetHeight;
+    });
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (button === toggle) return setMenu(menu.hidden);
+      if (!menu.hidden) {
+        if (menu.contains(button)) toggle.focus({preventScroll: true});
+        setMenu(false);
+      }
+      if (!button) {
+        const layer = event.target.closest('.lesson:not(.quiz) [data-layer]');
+        if (layer) go(Number(layer.dataset.layer));
+        return;
+      }
+      if (button.hasAttribute('data-go')) go(Number(button.dataset.go));
+      else if (button.matches('.motion')) setPaused(!paused);
+      else if (button.matches('.next')) go(current === last ? 0 : current+1);
+      else if (button.matches('.prev')) go(current-1);
+      else if (button.hasAttribute('data-answer')) {
+        const answer = button.dataset.answer;
+        if (answer === 'weather') {
+          solved = true;
+          show(last);
+          $('.next').focus({preventScroll: true});
+        } else {
+          $$('.choices button').forEach(option => option.setAttribute('aria-pressed', option === button));
+          feedback.textContent = answer === 'all'
+            ? '월몰 시각은 이미 저장되어 있어요. 실패한 작업만 다시 실행해 보세요.'
+            : '구름량이 20% 이하인지 아직 확인할 수 없어요. 빠진 값이 필요합니다.';
+          feedback.hidden = false;
+        }
+      }
+    });
+    document.addEventListener('focusin', event => {
+      if (!menu.hidden && !menu.contains(event.target) && event.target !== toggle) setMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+      const key = event.key;
+      if (!menu.hidden) {
+        if (key === 'Escape') {
+          setMenu(false);
+          toggle.focus({preventScroll: true});
+        } else if (['ArrowUp', 'ArrowDown'].includes(key)) {
+          event.preventDefault();
+          const i = Number(document.activeElement.dataset.go ?? current);
+          menu.children[(i + (key === 'ArrowDown' ? 1 : -1) + chapters.length) % chapters.length].focus();
+        }
+        return;
+      }
+      const destinations = {
+        ArrowDown: current+1, ArrowRight: current+1, PageDown: current+1,
+        ArrowUp: current-1, ArrowLeft: current-1, PageUp: current-1,
+        Home: 0, End: last
+      };
+      if (Object.hasOwn(destinations, key)) {
+        event.preventDefault();
+        go(destinations[key]);
+      }
+    });
+    reduce.addEventListener('change', event => setPaused(event.matches));
+    setPaused(paused);
+    show(chapterAtScroll(), true);
+  </script>
+</body>
 </html>
